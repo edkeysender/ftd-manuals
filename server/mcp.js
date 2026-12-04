@@ -20,6 +20,8 @@ import * as inbox from './inbox.js';
 import * as sch from './schematics-store.js';
 import { renderSvg } from './schematic-render.js';
 import { OP_NAMES } from './schematic.js';
+import { pdfAvailable } from './pdf.js';
+import { createDownloadToken } from './auth.js';
 
 const RO = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 const RW = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
@@ -856,6 +858,26 @@ export const TOOLS = [
     inputSchema: { type: 'object', properties: { slug: SCH_SLUG, released: { type: 'boolean' }, lang: LANG_PROP }, required: ['slug'] },
     annotations: { title: 'Render schematic', ...RO },
   },
+  {
+    name: 'list_manuals',
+    description: 'List the assembled simulator manuals (slug, name, code, manual type, chapter modules, latest release). Use the slug with export_manual_pdf.',
+    inputSchema: { type: 'object', properties: {} },
+    annotations: { title: 'List manuals', ...RO },
+  },
+  {
+    name: 'export_manual_pdf',
+    description:
+      'Export an assembled manual as a PDF — the same document as Export → PDF on the manual page (cover, front matter, chapters, Notes page). Returns a download link valid for one hour; the PDF is printed when the link is opened (it can take a minute or two for a large manual). Hand the link to the user — no PDF bytes pass through you.',
+    inputSchema: { type: 'object', properties: { manual_slug: { type: 'string', description: 'Manual slug from list_manuals' } }, required: ['manual_slug'] },
+    annotations: { title: 'Export manual PDF', ...RO },
+  },
+  {
+    name: 'export_doc_pdf',
+    description:
+      'Export one doc on its own as a PDF — the same document as Export in the editor (its main page, contents, the doc, LEP, Notes page), a draft included. Returns a download link valid for one hour; the PDF is printed when the link is opened. Hand the link to the user — no PDF bytes pass through you.',
+    inputSchema: { type: 'object', properties: { ...SLUG_VER }, required: ['slug'] },
+    annotations: { title: 'Export doc PDF', ...RO },
+  },
 ];
 
 /** Tools that address one doc of a module (slug + manual/version) — their `version` is resolved to a full key. */
@@ -1026,6 +1048,23 @@ async function callTool(name, args) {
       const png = await images.rasterizeWide(svg, 1600);
       const info = images.sniff(png);
       return richContent([{ type: 'image', data: png.toString('base64'), mimeType: 'image/png' }, { type: 'text', text: JSON.stringify({ owner: s.owner, version: state.version, revision: state.revision, status: state.status, width: info?.width, height: info?.height }) }]);
+    }
+    case 'list_manuals':
+      return (await store.listManuals()).map(manualSummary);
+    case 'export_manual_pdf': {
+      const m = await store.getManual(String(args.manual_slug || '').trim());
+      if (!m) {
+        const have = (await store.listManuals()).map((x) => x.slug);
+        throw new Error(`Manual "${args.manual_slug}" not found — manuals: ${have.join(', ') || 'none'}`);
+      }
+      return downloadLink({ kind: 'manual', ref: m.slug }, `${m.slug}.pdf`, { manual: manualSummary(m) });
+    }
+    case 'export_doc_pdf': {
+      const d = await store.getDoc(args.slug, args.version);
+      if (!d) throw new Error(`Doc ${args.slug} ${args.version} not found`);
+      return downloadLink({ kind: 'doc', ref: args.slug, key: args.version }, `${args.slug}-${d.doc.manual}-${d.doc.version}-r${d.doc.revision}.pdf`, {
+        doc: { key: d.doc.key, title: d.doc.title || d.module?.name, status: d.doc.status, revision: d.doc.revision },
+      });
     }
     case 'list_manual_types':
       return MANUAL_ORDER.map((id) => MANUAL_TYPES[id]);
@@ -1387,6 +1426,33 @@ const richContent = (blocks) => ({ [RICH]: blocks });
 
 /** Base URL of the console as the current MCP client reached it (for links handed to users). */
 let currentBaseUrl = '';
+
+/** An assembled manual as list_manuals shows it. */
+const manualSummary = (m) => {
+  const r = (m.releases || []).at(-1);
+  return {
+    slug: m.slug,
+    name: m.name,
+    code: m.code || null,
+    manual: m.manual || null,
+    modules: m.modules || [],
+    released: r ? { issue: r.issue, revision: r.revision, date: r.date } : null,
+  };
+};
+
+/** A signed one-hour link to /download/<token>: the console prints the PDF when it is opened. */
+function downloadLink(what, fileName, extra) {
+  if (!pdfAvailable()) throw new Error('PDF export needs Chromium / Chrome / Edge on the console machine (set FTD_CHROME) — none was found');
+  const base = currentBaseUrl || `http://localhost:${process.env.PORT || 5179}`;
+  const ttl = 3600;
+  return {
+    url: `${base}/download/${createDownloadToken(what, ttl)}`,
+    fileName,
+    expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
+    ...extra,
+    instructions: 'Give the user this link. Opening it prints the PDF (allow a minute or two for a large manual) and downloads it; it works without signing in and expires in one hour.',
+  };
+}
 
 const ASSET_URI = /^ftd:\/\/modules\/([^/]+)\/assets\/(.+)$/;
 const mimeOf = (name) => {
