@@ -9,6 +9,7 @@ import RelationsSchema from '../components/RelationsSchema.jsx';
 import SoftwareTimeline from '../components/SoftwareTimeline.jsx';
 import ActionMenu from '../components/ActionMenu.jsx';
 import { ManualPills } from './ModulesList.jsx';
+import Lightbox from '../components/Lightbox.jsx';
 import { t, plural } from '../i18n.jsx';
 
 /** The FAT checklist is not shown: no FAT buttons on the Manuals tab, no checklist choice when a manual is added. */
@@ -746,6 +747,7 @@ function InboxPanel({ slug, draft, onImported }) {
   const { isAdmin } = useAuth();
   const [info, setInfo] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [zoom, setZoom] = useState(null); // { src, caption } — a picture opened large
   const [drag, setDrag] = useState(false);
   const [open, setOpen] = useState(true);
   const load = () => api.inbox().then(setInfo).catch((e) => toast(e.message, 'err'));
@@ -825,7 +827,7 @@ function InboxPanel({ slug, draft, onImported }) {
               {files.map((f) => (
                 <div className={`asset-card ${f.complete === false ? 'broken' : ''}`} key={f.name}>
                   {/\.(png|jpe?g|gif|webp|svg)$/i.test(f.name) ? (
-                    <img src={`/api/inbox/${encodeURIComponent(f.name)}`} alt={f.name} loading="lazy" />
+                    <img className="zoomable" src={`/api/inbox/${encodeURIComponent(f.name)}`} alt={f.name} loading="lazy" title={t("Click to enlarge")} onClick={() => setZoom({ src: `/api/inbox/${encodeURIComponent(f.name)}`, caption: f.name })} />
                   ) : (
                     <div className="asset-file">{f.name.split('.').pop().toUpperCase()}</div>
                   )}
@@ -863,6 +865,7 @@ function InboxPanel({ slug, draft, onImported }) {
           )}
         </>
       )}
+      {zoom && <Lightbox src={zoom.src} caption={zoom.caption} onClose={() => setZoom(null)} />}
     </div>
   );
 }
@@ -1004,6 +1007,7 @@ function AssetsTab({ slug, docs, module, onChanged }) {
   const [assets, setAssets] = useState(null);
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
+  const [zoom, setZoom] = useState(null); // { src, caption } — a picture opened large
   const [drawing, setDrawing] = useState(null); // asset name being converted
   const [stamping, setStamping] = useState(null); // asset name whose stamp is being saved
   // The assets folder is shared by every manual of the module; uploads are committed on one
@@ -1119,7 +1123,7 @@ function AssetsTab({ slug, docs, module, onChanged }) {
           {assets.map((a) => (
             <div className={`asset-card ${a.stale?.length ? 'stale' : ''}`} key={a.name}>
               {/\.(png|jpe?g|gif|webp|svg)$/i.test(a.name) ? (
-                <img src={`${a.url}?w=360`} alt={a.name} loading="lazy" />
+                <img className="zoomable" src={`${a.url}?w=360`} alt={a.name} loading="lazy" title={t("Click to enlarge")} onClick={() => setZoom({ src: a.url, caption: a.name })} />
               ) : (
                 <div className="asset-file">{a.name.split('.').pop().toUpperCase()}</div>
               )}
@@ -1237,6 +1241,7 @@ function AssetsTab({ slug, docs, module, onChanged }) {
           ))}
         </div>
       )}
+      {zoom && <Lightbox src={zoom.src} caption={zoom.caption} onClose={() => setZoom(null)} />}
     </div>
   );
 }
