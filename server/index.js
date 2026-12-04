@@ -21,7 +21,7 @@ import {
   DEFAULT_LANG,
   langOf,
 } from './docgen.js';
-import { handleMcpRequest, TOOLS as MCP_TOOLS } from './mcp.js';
+import { handleMcpRequest, LISTED_TOOLS as MCP_TOOLS } from './mcp.js';
 import { htmlToPdf, pdfAvailable } from './pdf.js';
 import { GitTransientError } from './git.js';
 import * as inbox from './inbox.js';

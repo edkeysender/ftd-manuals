@@ -438,7 +438,7 @@ export const TOOLS = [
   {
     name: 'attach_figure',
     description:
-      'Insert an asset as a proper <figure> into a section of the doc body — no hand-written HTML. Placement: right after the block (paragraph / list / table) that contains `after_text` inside `section`, else at the end of `section` (or its start with position "start"). Sets alt, caption and optionally the applies_to hardware stamp. Commits a revision. For translations pass lang and the section title in that language.',
+      'Insert an asset as a proper <figure> into a section of the doc body — no hand-written HTML. Placement: right after the block (paragraph / list / table) that contains `after_text` inside `section`, else at the end of `section` (or its start with position "start"). Sets alt, caption and optionally the applies_to hardware stamp. Commits a revision.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -884,7 +884,7 @@ export const TOOLS = [
 /** Tools that address one doc of a module (slug + manual/version) — their `version` is resolved to a full key. */
 const DOC_SCOPED = new Set(TOOLS.filter((t) => t.inputSchema.properties?.version && t.inputSchema.properties?.manual).map((t) => t.name));
 /** What tools/list shows: no translations in an English-only console. */
-const LISTED_TOOLS = TOOLS.filter((t) => t.name !== 'translate_doc');
+export const LISTED_TOOLS = TOOLS.filter((t) => t.name !== 'translate_doc');
 const SCHEMATIC_TOOLS = new Set(TOOLS.filter((t) => t.inputSchema.properties?.slug === SCH_SLUG).map((t) => t.name));
 
 /**
