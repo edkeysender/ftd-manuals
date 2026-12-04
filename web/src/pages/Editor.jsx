@@ -11,6 +11,9 @@ import { usePresence, PresenceBar } from '../components/Presence.jsx';
 import { useToast, useAuth } from '../App.jsx';
 import { t, plural, locale } from '../i18n.jsx';
 
+/** The right-hand pane holds review comments only: the AI assistant (chat, line-art drop) is switched off. */
+const AI_PANE = false;
+
 const AUTO_OUTLINE = {
   en: [
     { num: '1', title: 'Revision record', auto: true },
@@ -249,7 +252,7 @@ export default function Editor({ review: reviewProp = false }) {
 
   // review comments
   const [comments, setComments] = useState([]);
-  const [sidePane, setSidePane] = useState(review ? 'comments' : 'ai'); // 'ai' | 'comments'
+  const [sidePane, setSidePane] = useState(review || !AI_PANE ? 'comments' : 'ai'); // 'ai' | 'comments'
   const [selInfo, setSelInfo] = useState(null); // current text selection in the page → "Comment" popover
   const [newComment, setNewComment] = useState(null); // anchor being commented on
   const [commentText, setCommentText] = useState('');
@@ -986,7 +989,7 @@ export default function Editor({ review: reviewProp = false }) {
       const saved = await api.uploadAssets(slug, version, payload);
       for (const s of saved) insertAtCaret(figureHtml(s.url, s.name.replace(/\.[a-z0-9]+$/i, '').replace(/-/g, ' ')));
       toast(
-        t('{what} added as a figure — edit the caption. To redraw it as FTD line-art, paste it into the AI pane instead.', {
+        t(AI_PANE ? '{what} added as a figure — edit the caption. To redraw it as FTD line-art, paste it into the AI pane instead.' : '{what} added as a figure — edit the caption.', {
           what: saved.length > 1 ? plural(saved.length, 'image') : t('Image'),
         })
       );
@@ -1072,7 +1075,7 @@ export default function Editor({ review: reviewProp = false }) {
   // strip) used to be swallowed by the browser — route it to the line-art flow.
   useEffect(() => {
     const onWindowPaste = (e) => {
-      if (e.defaultPrevented) return;
+      if (!AI_PANE || e.defaultPrevented) return;
       const a = document.activeElement;
       const inField = a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
       if (inField) return;
@@ -1560,17 +1563,17 @@ export default function Editor({ review: reviewProp = false }) {
         <aside
           className={`pane ai-pane ${dropOver ? 'drop-over' : ''}`}
           onDragOver={(e) => {
-            if (!editable) return;
+            if (!editable || !AI_PANE) return;
             e.preventDefault();
             setDropOver(true);
           }}
           onDragLeave={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget)) setDropOver(false);
           }}
-          onDrop={onPaneDrop}
+          onDrop={AI_PANE ? onPaneDrop : undefined}
         >
           <div className="pane-title side-tabs">
-            {!review && (
+            {!review && AI_PANE && (
               <button className={sidePane === 'ai' ? 'active' : ''} onClick={() => setSidePane('ai')}>
                 {t('AI assistant')}
               </button>
@@ -1667,7 +1670,7 @@ export default function Editor({ review: reviewProp = false }) {
                         {canComment && (
                           <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); setReplyTo(c.id); setReplyText(''); }}>{t('Reply')}</button>
                         )}
-                        {editable && c.status === 'open' && (
+                        {editable && AI_PANE && c.status === 'open' && (
                           <button className="btn btn-sm btn-primary" title={t('The AI proposes the change; you review it as a pending edit and accept or discard it')} onClick={(e) => { e.stopPropagation(); askAiForComment(c); }}>
                             ✨ {t('Ask AI to propose')}
                           </button>
@@ -1745,7 +1748,7 @@ export default function Editor({ review: reviewProp = false }) {
               </div>
             )}
           </div>
-          {editable ? (
+          {!AI_PANE ? null : editable ? (
             <div className="chat-composer">
               <button
                 className="lineart-strip"
