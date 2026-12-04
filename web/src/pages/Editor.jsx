@@ -13,6 +13,8 @@ import { t, plural, locale } from '../i18n.jsx';
 
 /** The right-hand pane holds review comments only: the AI assistant (chat, line-art drop) is switched off. */
 const AI_PANE = false;
+/** The FAT checklist is not shown: the editor has the manual only (checklists stay in the store and over MCP). */
+const FAT_TAB = false;
 
 const AUTO_OUTLINE = {
   en: [
@@ -1286,12 +1288,14 @@ export default function Editor({ review: reviewProp = false }) {
               🔗 {t('Review link')}
             </button>
           )}
-          <div className="mode-toggle doc-tabs">
-            <button className={tab === 'manual' ? 'active' : ''} onClick={() => setTab('manual')}>{t('Manual')}</button>
-            <button className={tab === 'fat' ? 'active' : ''} onClick={() => setTab('fat')}>
-              {data.checklist ? t('FAT checklist') : t('FAT checklist (none)')}
-            </button>
-          </div>
+          {FAT_TAB && (
+            <div className="mode-toggle doc-tabs">
+              <button className={tab === 'manual' ? 'active' : ''} onClick={() => setTab('manual')}>{t('Manual')}</button>
+              <button className={tab === 'fat' ? 'active' : ''} onClick={() => setTab('fat')}>
+                {data.checklist ? t('FAT checklist') : t('FAT checklist (none)')}
+              </button>
+            </div>
+          )}
           {tab === 'manual' && LANGUAGES.length > 1 && (
             <div className="mode-toggle doc-tabs lang-toggle" title={t('Body language — English is the source, other languages are translations')}>
               {LANGUAGES.map((L) => {

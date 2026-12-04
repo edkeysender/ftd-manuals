@@ -19,7 +19,7 @@ export function ManualPills({ manuals, onOpen }) {
           <span
             key={mt.id}
             className={`manual-pill mp-${m.status}`}
-            title={`${t(mt.label)}: ${m.label}${m.released ? t(' · released {version}', { version: m.released }) : ''}${m.fat ? t(' · FAT checklist') : ''}`}
+            title={`${t(mt.label)}: ${m.label}${m.released ? t(' · released {version}', { version: m.released }) : ''}`}
             onClick={onOpen ? (e) => { e.stopPropagation(); onOpen(mt.id, m); } : undefined}
           >
             <span className="mp-type">{t(mt.short)}</span>
