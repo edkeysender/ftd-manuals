@@ -1431,6 +1431,25 @@ try {
   } else {
     ok(!pdfRes.ok && /No browser to print with/.test(JSON.parse(pdfBuf.toString()).error), 'PDF export says what is missing when the machine has no browser');
   }
+  // MCP: an agent exports the PDF as a signed one-hour download link, opened without a session
+  const listedTools = (await mcpCall({ jsonrpc: '2.0', id: 900, method: 'tools/list', params: {} })).tools.map((x) => x.name);
+  ok(['list_manuals', 'export_manual_pdf', 'export_doc_pdf'].every((n) => listedTools.includes(n)) && !listedTools.includes('translate_doc'), 'MCP lists the PDF export tools and no translate_doc (English only)');
+  const mcpManuals = await call(901, 'list_manuals', {});
+  ok(Array.isArray(mcpManuals) && mcpManuals.some((m) => m.slug === 'b737-simulator-manual'), 'MCP list_manuals');
+  const noManual = await call(902, 'export_manual_pdf', { manual_slug: 'nope' });
+  ok(noManual instanceof Error && /b737-simulator-manual/.test(noManual.message), 'MCP export_manual_pdf names the manuals when the slug is unknown');
+  const forged = await rawFetch(BASE + '/download/eyJ4IjoxfQ.bad');
+  ok(forged.status === 403, 'a forged download link is refused');
+  if (canPrint) {
+    const link = await call(903, 'export_manual_pdf', { manual_slug: 'b737-simulator-manual' });
+    ok(!(link instanceof Error) && /\/download\//.test(link.url), 'MCP export_manual_pdf returns a download link');
+    const dl = await rawFetch(link.url.replace(/^https?:\/\/[^/]+/, BASE));
+    const dlBuf = Buffer.from(await dl.arrayBuffer());
+    ok(dl.ok && dlBuf.subarray(0, 5).toString() === '%PDF-' && /b737-simulator-manual\.pdf/.test(dl.headers.get('content-disposition') || ''), `the link downloads the manual PDF without a session (${Math.round(dlBuf.length / 1024)} kB)`);
+    const docLink = await call(904, 'export_doc_pdf', { slug: 'starting-panel', manual: 'technician' });
+    const ddl = docLink instanceof Error ? null : await rawFetch(docLink.url.replace(/^https?:\/\/[^/]+/, BASE));
+    ok(ddl && ddl.ok && Buffer.from(await ddl.arrayBuffer()).subarray(0, 5).toString() === '%PDF-', 'MCP export_doc_pdf link downloads the doc PDF');
+  }
   const mlist = await req('GET', '/api/manuals');
   ok(mlist.length === 1 && mlist[0].unreleased === 0, 'manual listed as all released');
   await req('PUT', '/api/manuals/b737-simulator-manual', { modules: [] });
