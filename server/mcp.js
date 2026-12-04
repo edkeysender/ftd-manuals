@@ -34,10 +34,11 @@ const MANUAL_PROP = {
   description: `Manual type — a module is documented per audience: ${MANUAL_HELP}. Software manuals need the module linked to a software.`,
 };
 /** Body language of a doc: English is the source; other languages are translations stored next to it. */
+// The console is English only: tools advertise just `en` and translate_doc is not listed (see LISTED_TOOLS).
 const LANG_PROP = {
   type: 'string',
-  enum: Object.keys(LANGUAGES),
-  description: `Language of the body to read/edit (default en). ${Object.values(LANGUAGES).map((l) => `${l.code} = ${l.label}${l.source ? ' (source)' : ''}`).join(', ')}. A translation exists only after translate_doc (or a save with lang); get_doc.languages tells which exist and whether they are stale (English edited since).`,
+  enum: [DEFAULT_LANG],
+  description: 'Language of the body — English only (en, the default).',
 };
 
 /** Every doc-scoped tool addresses one manual of a module: `manual` + `version`, or a full key in `version`. */
@@ -882,6 +883,8 @@ export const TOOLS = [
 
 /** Tools that address one doc of a module (slug + manual/version) — their `version` is resolved to a full key. */
 const DOC_SCOPED = new Set(TOOLS.filter((t) => t.inputSchema.properties?.version && t.inputSchema.properties?.manual).map((t) => t.name));
+/** What tools/list shows: no translations in an English-only console. */
+const LISTED_TOOLS = TOOLS.filter((t) => t.name !== 'translate_doc');
 const SCHEMATIC_TOOLS = new Set(TOOLS.filter((t) => t.inputSchema.properties?.slug === SCH_SLUG).map((t) => t.name));
 
 /**
@@ -1486,7 +1489,7 @@ const isTextBuffer = (b) => b.length <= 2 * 1024 * 1024 && !b.subarray(0, 8192).
 
 function buildServer() {
   const server = new Server({ name: 'ftd-docs-console', version: '0.3.0' }, { capabilities: { tools: {}, resources: {} } });
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: LISTED_TOOLS }));
   server.setRequestHandler(CallToolRequestSchema, async (req) => {
     try {
       const result = await callTool(req.params.name, req.params.arguments || {});

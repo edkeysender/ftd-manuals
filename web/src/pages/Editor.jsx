@@ -1292,7 +1292,7 @@ export default function Editor({ review: reviewProp = false }) {
               {data.checklist ? t('FAT checklist') : t('FAT checklist (none)')}
             </button>
           </div>
-          {tab === 'manual' && (
+          {tab === 'manual' && LANGUAGES.length > 1 && (
             <div className="mode-toggle doc-tabs lang-toggle" title={t('Body language — English is the source, other languages are translations')}>
               {LANGUAGES.map((L) => {
                 const info = languages?.[L.code];
