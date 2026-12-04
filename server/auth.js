@@ -245,6 +245,29 @@ export function verifyMcpAccessToken(header) {
   }
 }
 
+/* ---------- download links (MCP export_pdf) ---------- */
+
+/** A signed link to one export, good for `ttlSeconds`: base64url({aud:"download", what, exp}).sig.
+ *  It is the link an agent hands its user — it carries no session, only what to print. */
+export function createDownloadToken(what, ttlSeconds = 3600) {
+  const payload = Buffer.from(JSON.stringify({ aud: 'download', what, exp: Date.now() + ttlSeconds * 1000 })).toString('base64url');
+  return `${payload}.${sign(payload)}`;
+}
+
+/** What a download token names, or null when it is forged or expired. */
+export function verifyDownloadToken(token) {
+  const [payload, sig] = String(token || '').split('.');
+  if (!payload || !sig) return null;
+  const expected = sign(payload);
+  if (expected.length !== sig.length || !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig))) return null;
+  try {
+    const { aud, what, exp } = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return aud === 'download' && exp && exp >= Date.now() && what ? what : null;
+  } catch {
+    return null;
+  }
+}
+
 /* ---------- viewer guard ---------- */
 
 /** Paths (relative to /api) a viewer may write to: review comments and replies (on a module's or a

@@ -21,7 +21,7 @@ import {
   DEFAULT_LANG,
   langOf,
 } from './docgen.js';
-import { handleMcpRequest, TOOLS as MCP_TOOLS } from './mcp.js';
+import { handleMcpRequest, LISTED_TOOLS as MCP_TOOLS } from './mcp.js';
 import { htmlToPdf, pdfAvailable } from './pdf.js';
 import { GitTransientError } from './git.js';
 import * as inbox from './inbox.js';
@@ -1101,6 +1101,20 @@ const runMcp = (req, res) => {
 app.post('/mcp', runMcp);
 app.get('/mcp', (req, res) => res.status(405).json({ error: 'Stateless MCP endpoint — use POST' }));
 app.delete('/mcp', (req, res) => res.status(405).json({ error: 'Stateless MCP endpoint — use POST' }));
+
+/* A PDF an agent exported over MCP (export_manual_pdf / export_doc_pdf): the link carries a signed,
+ * one-hour token naming what to print and needs no session, so the agent's user can just open it. */
+app.get('/download/:token', wrap(async (req, res) => {
+  const what = auth.verifyDownloadToken(req.params.token);
+  if (!what) return res.status(403).json({ error: 'This download link is invalid or has expired — ask for a new export.' });
+  const out = what.kind === 'manual' ? await manualExportDocument(what.ref) : what.kind === 'doc' ? await docExportDocument(what.ref, what.key) : null;
+  if (!out) return res.status(404).json({ error: 'Nothing to export — the manual or doc no longer exists.' });
+  const pdf = await htmlToPdf(out.html);
+  res.set('Content-Type', 'application/pdf');
+  res.set('Content-Length', String(pdf.length));
+  res.set('Content-Disposition', `attachment; filename="${out.name}.pdf"`);
+  res.send(pdf);
+}));
 
 
 app.get('/api/mcp-info', (req, res) => {

@@ -136,13 +136,15 @@ export default function ManualView() {
           )}
         </div>
         <div className="btn-row">
-          <div className="mode-toggle" title={t('Language of the compiled manual — chapters without a translation fall back to English (flagged)')}>
-            {LANGUAGES.map((L) => (
-              <button key={L.code} className={lang === L.code ? 'active' : ''} onClick={() => setLang(L.code)}>
-                {t(L.short)}
-              </button>
-            ))}
-          </div>
+          {LANGUAGES.length > 1 && (
+            <div className="mode-toggle" title={t('Language of the compiled manual — chapters without a translation fall back to English (flagged)')}>
+              {LANGUAGES.map((L) => (
+                <button key={L.code} className={lang === L.code ? 'active' : ''} onClick={() => setLang(L.code)}>
+                  {t(L.short)}
+                </button>
+              ))}
+            </div>
+          )}
           <button className="btn" onClick={() => setEditing(true)}>{t('Edit manual')}</button>
           {canEdit && state && <button className="btn" onClick={() => setReleasing(true)}>{t('Release…')}</button>}
           <ActionMenu

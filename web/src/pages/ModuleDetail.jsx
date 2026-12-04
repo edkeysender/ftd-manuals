@@ -11,6 +11,9 @@ import ActionMenu from '../components/ActionMenu.jsx';
 import { ManualPills } from './ModulesList.jsx';
 import { t, plural } from '../i18n.jsx';
 
+/** The FAT checklist is not shown: no FAT buttons on the Manuals tab, no checklist choice when a manual is added. */
+const SHOW_FAT = false;
+
 const catLabel = (c) => (CATEGORIES.find(([k]) => k === c) || [null, c])[1];
 const isOpenDoc = (d) => d.status === 'draft' || d.status === 'in-review';
 /** "Technician A1.0" — how a doc of one manual type is named in buttons and hints. */
@@ -371,7 +374,7 @@ export function ManualsTab({ data, slug, act, reload, canCreate = true }) {
         more.push({ label: t('Edit'), onClick: () => go('edit') });
         more.push({ label: t('Back to draft'), onClick: () => act(() => api.backToDraft(slug, d.key), t('{doc} back to draft', { doc: docLabel(d) })) });
       }
-      if (d.fat) more.push({ label: t('FAT'), hint: t('Blank FAT protocol for this doc version'), href: `${ownerPath(slug)}/docs/${d.key}/checklist.html` });
+      if (d.fat && SHOW_FAT) more.push({ label: t('FAT'), hint: t('Blank FAT protocol for this doc version'), href: `${ownerPath(slug)}/docs/${d.key}/checklist.html` });
       if (isAdmin) {
         more.push({
           label: t('Discard'),
@@ -421,7 +424,7 @@ export function ManualsTab({ data, slug, act, reload, canCreate = true }) {
           },
         });
       }
-      if (d.fat) {
+      if (d.fat && SHOW_FAT) {
         primary.push(
           <a key="fat" className="btn btn-sm" href={`${ownerPath(slug)}/docs/${d.key}/checklist.html`} target="_blank" rel="noreferrer" title={t('Blank FAT protocol for this doc version')}>
             {t('FAT')}
@@ -643,7 +646,7 @@ function AddManualModal({ slug, module, manual, onClose, onCreated }) {
   const [mode, setMode] = useState('blank');
   const [sources, setSources] = useState([]);
   const [source, setSource] = useState('');
-  const [fat, setFat] = useState(mt.kind === 'software' ? 'none' : 'template');
+  const [fat, setFat] = useState(mt.kind === 'software' || !SHOW_FAT ? 'none' : 'template');
   const [busy, setBusy] = useState(false);
   const manualName = t(mt.label).toLowerCase();
 
@@ -709,7 +712,7 @@ function AddManualModal({ slug, module, manual, onClose, onCreated }) {
               </label>
             )}
           </div>
-          <div className="field" style={{ marginTop: 14 }}>
+          {SHOW_FAT && <div className="field" style={{ marginTop: 14 }}>
             <span className="field-label">{t('FAT checklist')}</span>
             <div className="choice-row">
               <button type="button" className={`choice ${fat === 'template' ? 'selected' : ''}`} onClick={() => setFat('template')}>
@@ -719,7 +722,7 @@ function AddManualModal({ slug, module, manual, onClose, onCreated }) {
                 {t('None')}
               </button>
             </div>
-          </div>
+          </div>}
         </div>
         <div className="modal-foot">
           <button className="btn" onClick={onClose}>{t('Cancel')}</button>
@@ -919,7 +922,7 @@ function HardwareTab({ module, slug, reload }) {
       <div className="sw-register">
         <h3>{t('Units described by this manual')}</h3>
         <p className="muted small">
-          {t('Each unit gets its own row in')} <em>{t('3 General information')}</em> {t('and in the FAT protocol header. When a manual covers several unit types (e.g. three camera models), describe each one in its own subsection of Installation and Operation.')}
+          {t('Each unit gets its own row in')} <em>{t('3 General information')}</em>. {t('When a manual covers several unit types (e.g. three camera models), describe each one in its own subsection of Installation and Operation.')}
         </p>
         <HardwarePicker catalog={catalog} value={value} onChange={setValue} />
         <div className="btn-row" style={{ marginTop: 12 }}>

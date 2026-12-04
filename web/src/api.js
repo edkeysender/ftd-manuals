@@ -279,11 +279,8 @@ export function compareSwVersions(a, b) {
   return 0;
 }
 
-/** Doc languages: English is the source of every doc, the others are optional translations (mirrors server/docgen.js LANGUAGES). */
-export const LANGUAGES = [
-  { code: 'en', label: 'English', short: 'EN', source: true },
-  { code: 'pl', label: 'Polski', short: 'PL', source: false },
-];
+/** Doc languages shown in the console: English only. The server still stores translations (docgen.js LANGUAGES); the UI no longer offers them. */
+export const LANGUAGES = [{ code: 'en', label: 'English', short: 'EN', source: true }];
 export const language = (code) => LANGUAGES.find((l) => l.code === code) || LANGUAGES[0];
 
 export const STATUS_LABELS = {

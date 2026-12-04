@@ -6,18 +6,16 @@
  * the browser language; it is remembered per browser.
  */
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { PL } from './i18n.pl.js';
+// English only: the Polish dictionary (i18n.pl.js) stays in the repo but is not loaded.
 
-export const UI_LANGUAGES = [
-  { code: 'en', label: 'English', short: 'EN' },
-  { code: 'pl', label: 'Polski', short: 'PL' },
-];
+export const UI_LANGUAGES = [{ code: 'en', label: 'English', short: 'EN' }];
 const STORAGE_KEY = 'ftd-ui-lang';
-const DICTS = { pl: PL };
+const DICTS = {};
 
 let current = 'en';
 
 export function detectLocale() {
+  if (UI_LANGUAGES.length < 2) return 'en'; // a saved "pl" or a Polish browser no longer switches the console
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved && DICTS[saved] !== undefined) return saved;
@@ -78,6 +76,7 @@ export const useLocale = () => useContext(LocaleContext);
 /** Top-right EN | PL switch. */
 export function LanguageSwitch() {
   const { locale: loc, setLocale } = useLocale();
+  if (UI_LANGUAGES.length < 2) return null;
   return (
     <div className="mode-toggle ui-lang" title={t('Console language — remembered in this browser')}>
       {UI_LANGUAGES.map((l) => (

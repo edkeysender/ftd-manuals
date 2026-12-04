@@ -45,7 +45,7 @@ export default function Wizard({ onClose, onCreated }) {
         type,
         software: software || null,
         parts,
-        checklist: { mode: 'template' },
+        checklist: { mode: 'none' }, // the FAT checklist is not shown in this console
         start: { mode: 'blank' },
       });
       onCreated(created);
